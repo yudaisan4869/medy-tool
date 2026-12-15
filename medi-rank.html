@@ -5,92 +5,289 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>めでぃランク管理ツール</title>
     <style>
-        body { font-family: -apple-system, sans-serif; background: #e6f6fd; padding: 20px; }
-        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,120,170,0.15); max-width: 500px; margin: 0 auto; }
-        h1 { color: #1a9fd6; font-size: 1.2rem; text-align: center; }
-        .input-group { margin-bottom: 15px; }
-        label { font-size: 0.8rem; color: #4f7a8c; display: block; margin-bottom: 5px; }
-        select, input { width: 100%; padding: 10px; border: 1px solid #bfe3f2; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-        button { width: 100%; padding: 12px; background: #3bb8e8; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
-        button:hover { background: #1a9fd6; }
-        .results { margin-top: 20px; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-        th, td { border-bottom: 1px solid #d8eef8; padding: 8px; text-align: center; }
-        th { color: #1a9fd6; }
-        .up { color: red; font-weight: bold; }
-        .down { color: blue; }
+        :root { --primary: #1a9fd6; --bg: #eef8fd; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 10px; color: #333; font-size: 13px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 10px rgba(26,159,214,0.15); margin-bottom: 15px; }
+        h1 { color: var(--primary); font-size: 1.1rem; text-align: center; margin: 0 0 15px 0; }
+        
+        .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; background: #e1f4fc; padding: 15px; border-radius: 10px; }
+        .setup-grid div { display: flex; flex-direction: column; }
+        label { font-size: 0.75rem; color: #666; margin-bottom: 3px; font-weight: bold; }
+        .note { font-size: 0.65rem; color: #999; font-weight: normal; margin-top: 2px; }
+        
+        input, select { padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; background: white; width: 100%; box-sizing: border-box; }
+
+        .exec-btn { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 1.1rem; cursor: pointer; margin: 15px 0; box-shadow: 0 4px 0 #137aa8; }
+        .exec-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #137aa8; }
+
+        .status-bar { display: flex; justify-content: space-between; align-items: center; background: #0d4a66; color: white; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; }
+        .status-bar span { font-weight: bold; color: #ffeb3b; }
+        .today-label { font-size: 0.7rem; color: #aaa; margin-right: 5px; }
+
+        .table-wrapper { overflow-x: auto; border: 1px solid #eee; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; background: white; }
+        th { background: #e1f4fc; position: sticky; top: 0; z-index: 5; font-size: 0.75rem; }
+        th, td { border: 1px solid #eee; padding: 8px 5px; text-align: center; }
+        
+        .score-select { padding: 4px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; cursor: pointer; background: #fff; width: auto; }
+        .pass-chk { transform: scale(1.2); cursor: pointer; }
+        /* チェックボックスが無効の時の見た目 */
+        .pass-chk:disabled { cursor: not-allowed; opacity: 0.3; }
+        
+        .up { background: #fff5f5; color: #e53e3e; font-weight: bold; }
+        .down { background: #ebf8ff; color: #3182ce; }
+        .keep { background: #f0fff4; color: #38a169; }
+        .pass-row { background: #f9f9f9 !important; color: #999; }
+        .tuesday { border-left: 5px solid #1a9fd6; }
+        .today-highlight { background-color: #fffde7 !important; outline: 2px solid #fbc02d; }
+
+        .summary-text { font-size: 0.7rem; color: #999; text-align: center; margin-top: 10px; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>めでぃランク管理ツール</h1>
-        <div class="input-group">
-            <label>現在のランク</label>
-            <select id="rank">
-                <option value="D">D</option><option value="C1">C1</option><option value="C2">C2</option>
-                <option value="C3">C3</option><option value="C4">C4</option><option value="C5">C5</option>
-                <option value="B1">B1</option><option value="B2">B2</option><option value="B3">B3</option>
-                <option value="A1">A1</option><option value="A2">A2</option><option value="A3">A3</option>
-                <option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option>
-            </select>
-        </div>
-        <div class="input-group">
-            <label>残り日数（6〜0）</label>
-            <input type="number" id="days" value="6" min="0" max="6">
-        </div>
-        <div class="input-group">
-            <label>現在の累計スコア</label>
-            <input type="number" id="score" value="0">
-        </div>
-        <button onclick="calculate()">シミュレーション実行</button>
 
-        <div class="results">
-            <table id="res-table">
-                <thead><tr><th>日</th><th>ランク</th><th>残り</th><th>累計</th><th>判定</th></tr></thead>
-                <tbody></tbody>
+<div class="container">
+    <div class="card">
+        <h1>🛠 めでぃランク管理ツール (60日)</h1>
+        
+        <div class="setup-grid">
+            <div>
+                <label>現在のランク</label>
+                <select id="init-rank">
+                    <option value="S3">S3</option><option value="S2">S2</option><option value="S1">S1</option>
+                    <option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option>
+                    <option value="B3">B3</option><option value="B2">B2</option><option value="B1">B1</option>
+                    <option value="C5">C5</option><option value="C4">C4</option><option value="C3">C3</option>
+                    <option value="C2">C2</option><option value="C1">C1</option><option value="D">D</option>
+                </select>
+            </div>
+            <div>
+                <label>ランクダウンまでの日数</label>
+                <select id="init-days">
+                    <option value="6">6日</option><option value="5">5日</option><option value="4">4日</option>
+                    <option value="3">3日</option><option value="2">2日</option><option value="1">1日</option>
+                    <option value="0">0日</option>
+                </select>
+            </div>
+            <div>
+                <label>昨日までの累計プラス</label>
+                <select id="init-plus"></select>
+                <span class="note">※初日の場合は0</span>
+            </div>
+            <div>
+                <label>現在のスキップパスの枚数</label>
+                <select id="init-pass"></select>
+            </div>
+            <div>
+                <label>計算開始日</label>
+                <input type="date" id="start-date">
+            </div>
+        </div>
+
+        <button class="exec-btn" onclick="saveAndRefresh()">実 行</button>
+
+        <div class="status-bar">
+            <div><span class="today-label" id="today-date-display"></span>今日のパス残数: <span id="current-pass-display">0</span> 枚</div>
+            <div style="font-size: 0.7rem; color: #ccc;">※月曜日に自動+1（上限10枚）</div>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="main-table">
+                <thead>
+                    <tr>
+                        <th>日付</th>
+                        <th>ランク</th>
+                        <th>残り</th>
+                        <th>プラス</th>
+                        <th>スキパ</th>
+                        <th>累計プラス</th>
+                        <th>判定</th>
+                        <th>パス残数</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
             </table>
         </div>
+        <div class="summary-text">※入力内容は自動的にブラウザへ保存されます。</div>
     </div>
+</div>
 
-    <script>
-        const RANKS = ["D", "C1", "C2", "C3", "C4", "C5", "B1", "B2", "B3", "A1", "A2", "A3", "S1", "S2", "S3"];
-        function calculate() {
-            let curRank = document.getElementById('rank').value;
-            let dayRem = parseInt(document.getElementById('days').value);
-            let total = parseInt(document.getElementById('score').value);
-            const tbody = document.querySelector("#res-table tbody");
-            tbody.innerHTML = "";
+<script>
+    const RANKS = ["D", "C1", "C2", "C3", "C4", "C5", "B1", "B2", "B3", "A1", "A2", "A3", "S1", "S2", "S3"];
+    const DAYS_LIMIT = 60;
 
-            for (let i = 1; i <= 14; i++) {
-                let status = "";
-                let displayDay = dayRem;
-                let isEnd = false;
+    window.onload = () => {
+        const plusSelect = document.getElementById('init-plus');
+        for(let i=0; i<=17; i++) {
+            let opt = document.createElement('option');
+            opt.value = i; opt.innerText = i;
+            plusSelect.appendChild(opt);
+        }
+        const passSelect = document.getElementById('init-pass');
+        for(let i=0; i<=10; i++) {
+            let opt = document.createElement('option');
+            opt.value = i; opt.innerText = i + " 枚";
+            passSelect.appendChild(opt);
+        }
 
-                // 簡易シミュレーションのため1日2pt獲得と仮定
-                total += 2;
+        const todayObj = new Date();
+        const todayStr = todayObj.getFullYear() + '-' + ('0' + (todayObj.getMonth() + 1)).slice(-2) + '-' + ('0' + todayObj.getDate()).slice(-2);
+        
+        renderTable(); 
+        loadData();    
+        
+        if(!document.getElementById('start-date').value) {
+            document.getElementById('start-date').value = todayStr;
+        }
+        
+        runSim();      
+    };
 
-                if (total >= 18) {
-                    status = "アップ";
-                    isEnd = true;
-                } else if (dayRem <= 0) {
-                    status = (total >= 12) ? "キープ" : "ダウン";
-                    isEnd = true;
+    function renderTable() {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = "";
+        for (let i = 0; i < DAYS_LIMIT; i++) {
+            let tr = document.createElement('tr');
+            tr.id = `row-${i}`;
+            tr.innerHTML = `
+                <td id="date-${i}"></td>
+                <td id="rank-${i}"></td>
+                <td id="days-${i}"></td>
+                <td>
+                    <select class="score-select" id="score-${i}" onchange="runSim()">
+                        <option value="1">1</option><option value="2">2</option>
+                        <option value="4">4</option><option value="6">6</option>
+                        <option value="0">0</option>
+                    </select>
+                </td>
+                <td><input type="checkbox" class="pass-chk" id="pass-${i}" onchange="runSim()"></td>
+                <td id="total-${i}"></td>
+                <td id="status-${i}"></td>
+                <td id="passcnt-${i}"></td>
+            `;
+            tbody.appendChild(tr);
+        }
+    }
+
+    function runSim() {
+        let curRank = document.getElementById('init-rank').value;
+        let dayRem = parseInt(document.getElementById('init-days').value);
+        let totalPlus = parseInt(document.getElementById('init-plus').value);
+        let passHold = parseInt(document.getElementById('init-pass').value);
+        let startDateInput = document.getElementById('start-date').value;
+        let startDate = startDateInput ? new Date(startDateInput) : new Date();
+        
+        const now = new Date();
+        const todayStr = (now.getMonth()+1) + "/" + now.getDate();
+        let todayPassCount = "期間外";
+        document.getElementById('today-date-display').innerText = `(${todayStr})`;
+
+        for (let i = 0; i < DAYS_LIMIT; i++) {
+            let d = new Date(startDate);
+            d.setDate(startDate.getDate() + i);
+            let dayOfWeek = d.getDay(); 
+            let dateKey = (d.getMonth()+1) + "/" + d.getDate();
+            let dateStr = dateKey + `(${['日','月','火','水','木','金','土'][dayOfWeek]})`;
+            
+            if (dayOfWeek === 1 && i !== 0) {
+                passHold = Math.min(10, passHold + 1);
+            }
+
+            let passEl = document.getElementById(`pass-${i}`);
+            
+            // パスを持っていない場合はチェックボックスを無効化（ただし既にチェック済みの場合は許可）
+            if (passHold <= 0 && !passEl.checked) {
+                passEl.disabled = true;
+            } else {
+                passEl.disabled = false;
+            }
+
+            let isPass = passEl.checked;
+            let dailyScore = parseInt(document.getElementById(`score-${i}`).value) || 0;
+            let status = "-";
+            let isEnd = false;
+
+            const dateCell = document.getElementById(`date-${i}`);
+            const row = document.getElementById(`row-${i}`);
+            dateCell.innerText = dateStr;
+            
+            if (dateKey === todayStr) {
+                row.classList.add('today-highlight');
+                todayPassCount = passHold; 
+            } else {
+                row.classList.remove('today-highlight');
+            }
+
+            if (dayOfWeek === 2) { dateCell.className = "tuesday"; } else { dateCell.className = ""; }
+
+            if (isPass) {
+                status = "SKIP";
+                passHold = Math.max(0, passHold - 1);
+                row.classList.add("pass-row");
+            } else {
+                totalPlus += dailyScore;
+                row.classList.remove("pass-row");
+                if (totalPlus >= 18) { status = "アップ"; isEnd = true; }
+                else if (dayRem <= 0) { status = (totalPlus >= 12) ? "キープ" : "ダウン"; isEnd = true; }
+            }
+
+            document.getElementById(`rank-${i}`).innerText = curRank;
+            document.getElementById(`days-${i}`).innerText = isPass ? "-" : `${dayRem}日`;
+            document.getElementById(`total-${i}`).innerText = isPass ? "-" : totalPlus;
+            let sCell = document.getElementById(`status-${i}`);
+            sCell.innerText = status;
+            sCell.className = (status==="アップ")?"up":(status==="ダウン")?"down":(status==="キープ")?"keep":"";
+            document.getElementById(`passcnt-${i}`).innerText = `${passHold}枚`;
+
+            if (!isPass) {
+                if (isEnd) {
+                    let idx = RANKS.indexOf(curRank);
+                    if (status === "アップ" && idx < RANKS.length-1) curRank = RANKS[idx+1];
+                    else if (status === "ダウン" && idx > 0) curRank = RANKS[idx-1];
+                    totalPlus = 0; dayRem = 6;
                 } else {
                     dayRem--;
                 }
-
-                let tr = `<tr><td>${i}日後</td><td>${curRank}</td><td>残り${displayDay}日</td><td>${total}</td><td class="${status === 'アップ' ? 'up' : (status === 'ダウン' ? 'down' : '')}">${status}</td></tr>`;
-                tbody.innerHTML += tr;
-
-                if (isEnd) {
-                    let idx = RANKS.indexOf(curRank);
-                    if (status === "アップ" && idx < RANKS.length - 1) curRank = RANKS[idx + 1];
-                    else if (status === "ダウン" && idx > 0) curRank = RANKS[idx - 1];
-                    total = 0;
-                    dayRem = 6;
-                }
             }
         }
-    </script>
+        document.getElementById('current-pass-display').innerText = todayPassCount;
+    }
+
+    function saveAndRefresh() {
+        runSim();
+        let scores = []; let passes = [];
+        for(let i=0; i<60; i++){
+            scores.push(document.getElementById(`score-${i}`).value);
+            passes.push(document.getElementById(`pass-${i}`).checked);
+        }
+        let data = {
+            rank: document.getElementById('init-rank').value,
+            days: document.getElementById('init-days').value,
+            plus: document.getElementById('init-plus').value,
+            pass: document.getElementById('init-pass').value,
+            start: document.getElementById('start-date').value,
+            scores: scores, passes: passes
+        };
+        localStorage.setItem('iriam_full_v5', JSON.stringify(data));
+        alert("実行しました。入力を保存しました。");
+    }
+
+    function loadData() {
+        let raw = localStorage.getItem('iriam_full_v5');
+        if (!raw) return;
+        let d = JSON.parse(raw);
+        document.getElementById('init-rank').value = d.rank;
+        document.getElementById('init-days').value = d.days;
+        document.getElementById('init-plus').value = d.plus;
+        document.getElementById('init-pass').value = d.pass;
+        if(d.start) document.getElementById('start-date').value = d.start;
+        for(let i=0; i<60; i++){
+            if(d.scores && d.scores[i] !== undefined) document.getElementById(`score-${i}`).value = d.scores[i];
+            if(d.passes && d.passes[i] !== undefined) document.getElementById(`pass-${i}`).checked = d.passes[i];
+        }
+    }
+</script>
+
 </body>
 </html>
