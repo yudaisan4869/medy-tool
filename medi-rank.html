@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>めでぃランク管理ツール</title>
+<meta name="claude:search" content="IRIAMのランク（D〜S3）を管理・シミュレーションする水色ベースのツール。現在のランク、残り日数、累計スコア、1日の獲得ptを入力すると、ランクアップに必要なptと、今後14日間のランク推移を表で確認できる。ランク計算機、ランクシミュレーターとも。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e6f6fd,#0b2330);--card:light-dark(#fff,#123345);--ink:light-dark(#0d3a4f,#e4f5fc);--sub:light-dark(#4f7a8c,#9cc6d8);
+--main:light-dark(#3bb8e8,#4cc6f2);--deep:light-dark(#1689bd,#8fdcf8);--soft:light-dark(#d2effb,#183f55);--line:light-dark(#c4e5f3,#21506a);
+--up:light-dark(#e0457b,#ff7fa8);--down:light-dark(#4a63d9,#93a6ff);--keep:light-dark(#178a6a,#5fd4ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",-apple-system,"Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+header{background:var(--main);color:#fff;padding:22px 16px 64px;text-align:center}
+header h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.1;font-weight:800;letter-spacing:.02em}
+header p{margin:6px 0 0;font-size:14px;opacity:.95}
+main{max-width:980px;margin:-44px auto 40px;padding:0 16px;display:grid;gap:16px;grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:start}
+@media(max-width:780px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 6px 24px rgba(22,137,189,.14)}
+h2{margin:0 0 14px;font-size:18px;color:var(--deep)}
+label{font-size:13px;color:var(--sub);display:block;margin-bottom:5px;font-weight:700}
+.f{margin-bottom:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select,input{width:100%;padding:11px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:2px solid transparent;border-radius:12px;min-height:44px}
+select:focus,input:focus,button:focus-visible{outline:none;border-color:var(--main);box-shadow:0 0 0 3px color-mix(in srgb,var(--main) 30%,transparent)}
+button{width:100%;min-height:48px;padding:12px;background:var(--main);color:#fff;border:0;border-radius:14px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+button:hover{background:var(--deep)}
+button.ghost{background:transparent;color:var(--deep);border:2px solid var(--line);margin-top:8px;font-weight:700}
+details{margin:4px 0 14px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:14px;color:var(--deep);font-weight:700;min-height:32px}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.ladder span{flex:1 0 44px;text-align:center;padding:8px 0;border-radius:10px;background:var(--soft);font-weight:700;font-size:14px;color:var(--sub)}
+.ladder span.now{background:var(--main);color:#fff;transform:scale(1.08);box-shadow:0 4px 12px rgba(22,137,189,.3)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--soft);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:clamp(24px,5vw,32px);line-height:1.1;color:var(--deep)}
+.stat small{font-size:13px;color:var(--sub)}
+.bar{height:14px;border-radius:99px;background:var(--soft);position:relative;overflow:hidden;margin:4px 0 6px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--main);border-radius:99px;transition:width .3s}
+.bar em{position:absolute;top:0;bottom:0;width:2px;background:var(--keep)}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;color:var(--sub);font-weight:700;padding:8px;border-bottom:2px solid var(--line)}
+td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:center}
+tr.end td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:800;font-size:13px}
+.up{background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)}
+.down{background:color-mix(in srgb,var(--down) 15%,transparent);color:var(--down)}
+.keep{background:color-mix(in srgb,var(--keep) 15%,transparent);color:var(--keep)}
+.note{font-size:13px;color:var(--sub);margin:12px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>めでぃランク管理ツール</h1>
+  <p>ランク・残り日数・スコアから、この先のランク推移をシミュレーション</p>
+</header>
+<main>
+  <section>
+    <h2>いまの状況</h2>
+    <div class="f">
+      <label for="rank">現在のランク</label>
+      <select id="rank"></select>
+    </div>
+    <div class="row">
+      <div class="f">
+        <label for="days">残り日数（6〜0）</label>
+        <input type="number" id="days" value="6" min="0" max="6" inputmode="numeric">
+      </div>
+      <div class="f">
+        <label for="score">現在の累計スコア</label>
+        <input type="number" id="score" value="0" min="0" inputmode="numeric">
+      </div>
+    </div>
+    <div class="f">
+      <label for="daily">1日の獲得pt（予定）</label>
+      <input type="number" id="daily" value="2" min="0" inputmode="numeric">
+    </div>
+    <details>
+      <summary>判定ラインの設定</summary>
+      <div class="row" style="margin-top:10px">
+        <div class="f">
+          <label for="upLine">アップ（以上）</label>
+          <input type="number" id="upLine" value="18" min="1" inputmode="numeric">
+        </div>
+        <div class="f">
+          <label for="keepLine">キープ（以上）</label>
+          <input type="number" id="keepLine" value="12" min="0" inputmode="numeric">
+        </div>
+      </div>
+      <div class="f">
+        <label for="span">シミュレーション日数</label>
+        <input type="number" id="span" value="14" min="1" max="60" inputmode="numeric">
+      </div>
+    </details>
+    <button id="run">シミュレーション実行</button>
+    <button id="reset" class="ghost">入力をリセット</button>
+  </section>
+
+  <section>
+    <h2>ランク状況</h2>
+    <div class="ladder" id="ladder"></div>
+    <div class="stats">
+      <div class="stat"><b id="sNeedUp">0</b><small>アップまで</small></div>
+      <div class="stat"><b id="sNeedKeep">0</b><small>キープまで</small></div>
+      <div class="stat"><b id="sPerDay">0</b><small>1日あたり必要</small></div>
+    </div>
+    <div class="bar"><i id="barFill"></i><em id="barKeep"></em></div>
+    <div class="legend"><span id="lgNow">累計 0pt</span><span id="lgLines">キープ 12 / アップ 18</span></div>
+
+    <h2>今後の推移</h2>
+    <div class="scroll">
+      <table id="res-table">
+        <thead><tr><th>日</th><th>ランク</th><th>残り</th><th>累計</th><th>判定</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">毎日「1日の獲得pt」を同じだけ獲得すると仮定した簡易シミュレーションです。</p>
+  </section>
+</main>
+
+<script>
+{
+const RANKS = ["D","C1","C2","C3","C4","C5","B1","B2","B3","A1","A2","A3","S1","S2","S3"];
+const KEY = "medi-rank-v1";
+const ids = ["rank","days","score","daily","upLine","keepLine","span"];
+const $ = id => document.getElementById(id);
+const DEF = {rank:"D",days:6,score:0,daily:2,upLine:18,keepLine:12,span:14};
+
+$("rank").innerHTML = RANKS.map(r => `<option value="${r}">${r}</option>`).join("");
+
+function load(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+  ids.forEach(k => { $(k).value = s[k] ?? DEF[k]; });
+}
+function save(){
+  const s = {}; ids.forEach(k => s[k] = $(k).value);
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e) {}
+}
+const num = (id, d) => { const v = parseInt($(id).value, 10); return isNaN(v) ? d : v; };
+
+function summary(rank, dayRem, total, up, keep){
+  $("ladder").innerHTML = RANKS.map(r => `<span class="${r === rank ? "now" : ""}">${r}</span>`).join("");
+  const needUp = Math.max(0, up - total), needKeep = Math.max(0, keep - total);
+  const left = dayRem + 1;
+  $("sNeedUp").textContent = needUp + "pt";
+  $("sNeedKeep").textContent = needKeep + "pt";
+  $("sPerDay").textContent = Math.ceil(needUp / left) + "pt";
+  $("barFill").style.width = Math.min(100, total / up * 100) + "%";
+  $("barKeep").style.left = Math.min(100, keep / up * 100) + "%";
+  $("lgNow").textContent = `累計 ${total}pt`;
+  $("lgLines").textContent = `キープ ${keep} / アップ ${up}`;
+}
+
+function calculate(){
+  let curRank = $("rank").value;
+  let dayRem = Math.min(6, Math.max(0, num("days", 6)));
+  let total = Math.max(0, num("score", 0));
+  const daily = Math.max(0, num("daily", 2));
+  const up = Math.max(1, num("upLine", 18));
+  const keep = Math.max(0, num("keepLine", 12));
+  const span = Math.min(60, Math.max(1, num("span", 14)));
+  save();
+  summary(curRank, dayRem, total, up, keep);
+
+  const rows = [];
+  for (let i = 1; i <= span; i++) {
+    let status = "", isEnd = false;
+    const displayDay = dayRem;
+    total += daily;
+    if (total >= up) { status = "アップ"; isEnd = true; }
+    else if (dayRem <= 0) { status = total >= keep ? "キープ" : "ダウン"; isEnd = true; }
+    else dayRem--;
+
+    const cls = status === "アップ" ? "up" : status === "ダウン" ? "down" : status === "キープ" ? "keep" : "";
+    rows.push(`<tr class="${isEnd ? "end" : ""}"><td>${i}日後</td><td>${curRank}</td><td>残り${displayDay}日</td><td>${total}</td><td>${status ? `<span class="tag ${cls}">${status}</span>` : ""}</td></tr>`);
+
+    if (isEnd) {
+      const idx = RANKS.indexOf(curRank);
+      if (status === "アップ" && idx < RANKS.length - 1) curRank = RANKS[idx + 1];
+      else if (status === "ダウン" && idx > 0) curRank = RANKS[idx - 1];
+      total = 0; dayRem = 6;
+    }
+  }
+  document.querySelector("#res-table tbody").innerHTML = rows.join("");
+}
+
+$("run").addEventListener("click", calculate);
+$("reset").addEventListener("click", () => { ids.forEach(k => $(k).value = DEF[k]); calculate(); });
+ids.forEach(k => $(k).addEventListener("change", calculate));
+load();
+calculate();
+}
+</script>
+</body>
+</html>
